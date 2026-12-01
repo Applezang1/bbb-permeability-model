@@ -15,3 +15,5 @@ model_information:
   model_name: BARTSmiles
 dataset_information: 
   dataset: data/processed/smiles_dataframe.csv
+random_seed: 
+  random_seed: 42
