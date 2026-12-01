@@ -15,3 +15,5 @@ model_information:
   model_name: ChemBERTa-77M-MTR
 dataset_information: 
   dataset: data/processed/smiles_dataframe.csv
+random_seed: 
+  random_seed: 42
