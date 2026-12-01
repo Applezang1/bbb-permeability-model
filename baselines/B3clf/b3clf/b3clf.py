@@ -140,7 +140,7 @@ def b3clf(
 
     smiles_index = []
     import pandas as pd
-    index_df = pd.read_csv('b3clf_input_titan.csv', sep='\t')
+    index_df = pd.read_csv('baselines/B3clf/b3clf_input_titan.csv', sep='\t')
     for idx in info_df.index:
         smiles_on_index = index_df.loc[index_df.index == idx, 'SMILES']
         smiles_index.append(smiles_on_index.item())
