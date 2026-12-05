@@ -83,7 +83,7 @@ def run_prediction(folder: str) -> None:
     print("Features calculated")
 
     # 1. Load the raw features CSV from PaDEL
-    raw_df = pd.read_csv(folder + "/PaDEL_features.csv")
+    raw_df = pd.read_csv("PaDEL_features.csv")
 
     # 2. Replace Infinity / -Infinity with NaN
     raw_df = raw_df.replace([np.inf, -np.inf], np.nan)
