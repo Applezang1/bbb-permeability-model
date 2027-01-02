@@ -2,8 +2,7 @@ from src.data_processing.dataset_fn import calculate_chem_features
 import numpy as np, matplotlib.pyplot as plt, seaborn as sns, pandas as pd
 
 
-### Initialize All Required Datasets for Data Analysis ###
-# Define Pandas DataFrame of SMILES and BBB permeability label
+# Define Pandas DataFrame containing SMILES and BBB permeability label
 BBB_data = pd.read_csv('data/processed/smiles_test_dataframe.csv')
 
 # Calculate the logP, TPSA, molecular weight, NHOH, NO count of each SMILES
@@ -11,14 +10,14 @@ BBB_data = calculate_chem_features(BBB_data)
 
 
 ### Correlation Matrixes ###
-# Correlation Matrix between molecular properties
+# Correlation matrix between molecular properties
 correlation_matrix = BBB_data[['logP', 'TPSA', 'Molecular Weight', 'NO Count', 'NHOH Count']].corr(numeric_only=True)
 sns.heatmap(correlation_matrix, 
             annot=True, 
             cmap='coolwarm')
 plt.show()
 
-# Correlation Matrix between molecular property and compound label
+# Correlation matrix between molecular property and compound label
 molecular_property = 'logP'
 correlation_matrix = BBB_data[[molecular_property, 'labels']].corr(numeric_only=True)
 sns.heatmap(correlation_matrix, 
@@ -43,7 +42,7 @@ print(f"BBB- Count: {(BBB_data['labels'] == 0).sum()}")
 ### Generate Violin Plots to show the distribution of each molecular property for BBB+ and BBB- class ###
 plt.figure(figsize=(12, 10))
 
-# Violin Plot of logP for BBB+ and BBB-
+# Violin plot of logP for BBB+ and BBB-
 label_names = {0: 'BBB-', 1: 'BBB+'}
 plt.subplot(2, 2, 1)
 sns.violinplot(data=BBB_data, 
@@ -56,7 +55,7 @@ sns.violinplot(data=BBB_data,
 plt.xlabel('logP')
 plt.title('LogP Distribution', fontsize=10)
 
-# Violin Plot of TPSA for BBB+ and BBB-
+# Violin plot of TPSA for BBB+ and BBB-
 plt.subplot(2, 2, 2)
 sns.violinplot(data=BBB_data, 
                x='TPSA', 
@@ -68,7 +67,7 @@ sns.violinplot(data=BBB_data,
 plt.xlabel('TPSA')
 plt.title('TPSA Distribution', fontsize=10)
 
-# Violin Plot of Molecular Weight for BBB+ and BBB-
+# Violin plot of Molecular Weight for BBB+ and BBB-
 plt.subplot(2, 2, 3)
 sns.violinplot(data=BBB_data, 
                x='Molecular Weight', 
@@ -80,7 +79,7 @@ sns.violinplot(data=BBB_data,
 plt.xlabel('Molecular Weight')
 plt.title('Molecular Weight Distribution', fontsize=10)
 
-# Violin Plot of NHOH Count for BBB+ and BBB-
+# Violin plot of NHOH Count for BBB+ and BBB-
 plt.subplot(2, 2, 4)
 sns.violinplot(data=BBB_data, 
                x='NHOH Count', 
@@ -101,14 +100,14 @@ def outlier_detection(data: pd.DataFrame,
                       label: int, 
                       property: str): 
     '''
-    Uses the 1.5 IQR Rule to calculate outliers for the formatted BBB dataset
+    Uses the 1.5 IQR Rule to calculate outliers given a BBB dataset
     
     Args: 
         data: The BBB dataset in which the outlier will be calculated in
         label: The class label for outlier detection 
             - 0: BBB- 
             - 1: BBB+
-        property: The molecular property that the outlier detection will calculate for outliers
+        property: The target molecular property for outlier detection
 
     Returns: 
         A printed statement of numerical ranges that are classified as outliers
