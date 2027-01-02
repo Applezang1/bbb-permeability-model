@@ -4,7 +4,7 @@ from rdkit import Chem, RDLogger
 import seaborn as sns, matplotlib.pyplot as plt, pandas as pd
 
 
-# Import raw training data without any curation methods
+# Import raw BBB training data without any curation methods
 BBB_data = raw_bbb_train_data() 
 
 # Prevent error messages from invalid SMILES configurations
@@ -27,8 +27,8 @@ SMILES_count = BBB_data['SMILES'].value_counts()
 nonunique_SMILES = SMILES_count[SMILES_count > 1]
 
 print(f"Number of Nonunique SMILES: {len(nonunique_SMILES)}")
-print(f"Total Number of Instances of Nonunique SMILES: {nonunique_SMILES.sum()}")
-print(f"Total Number of Instances of Unique SMILES: {len(BBB_data['SMILES'])-nonunique_SMILES.sum()}")
+print(f"Total Instances of Nonunique SMILES: {nonunique_SMILES.sum()}")
+print(f"Total Instances of Unique SMILES: {len(BBB_data['SMILES'])-nonunique_SMILES.sum()}")
 print() 
 
 # Plot a Pie Chart representing the number of nonunique SMILES
@@ -109,7 +109,7 @@ for mol in BBB_data['Mol']:
             salt_count += 1 
 
 
-### Check for a charge for each SMILES ### 
+### Check for a charge in each SMILES ### 
 non_neutral = 0  
 for mol in BBB_data['Mol']:
     if mol is not None: 
@@ -118,7 +118,7 @@ for mol in BBB_data['Mol']:
             non_neutral += 1 
 
 
-### Check for explicit Hs for each SMILES ### 
+### Check for explicit Hs in each SMILES ### 
 explicit_hydrogen_count = 0 
 for mol in BBB_data['Mol']:
     if mol is not None: 
@@ -128,7 +128,7 @@ for mol in BBB_data['Mol']:
                 break  
 
 
-### Check for duplicate fragments for each SMILES ### 
+### Check for duplicate fragments in each SMILES ### 
 duplicate_frag_count = 0 
 for mol, smiles in zip(BBB_data['Mol'], BBB_data['SMILES']): 
     fragment = []
@@ -144,14 +144,14 @@ for mol, smiles in zip(BBB_data['Mol'], BBB_data['SMILES']):
             duplicate_frag_count += 1 
 
 
-### Check for SMILES with atomic numbers greater than 20 ### 
-non_organic_count = 0 
+### Check for SMILES with inorganic atoms ### 
+inorganic_count = 0 
 allowed_atomic_nums = {1, 5, 6, 7, 8, 9, 15, 16, 17, 35, 53}
 for mol in BBB_data['Mol']:
     if mol is not None: 
         for atom in mol.GetAtoms(): 
             if atom.GetAtomicNum() not in allowed_atomic_nums:
-                non_organic_count += 1
+                inorganic_count += 1
                 break  
 
 
@@ -163,10 +163,10 @@ def plot_bar_graph(data: pd.DataFrame,
                    palette: str):
     '''
     Plots a bar graph that contains the number of SMILES with the molecular propety and without 
-    the molecular property given the formatted BBB dataset
+    the molecular property given the analyzed BBB dataset
     
     Args: 
-        data: The BBB dataset to plot the bar graph for
+        data: The analyzed BBB dataset
         property_count: The number of SMILES with the molecular property
         name_with_property: The name for a SMILES with the molecular property
         name_without_property: The name for a SMILES without the molecular property
@@ -199,13 +199,14 @@ def plot_bar_graph(data: pd.DataFrame,
     ax.set_yscale('log')
     ax.set_ylabel('SMILES (Logarithmic)')
 
+
 # Plot the calculated value of each molecular property on a bar graph
 property_count_list = [len(curated_nonunique_SMILES_list), 
                        invalid_SMILES_count, 
                        salt_count, 
                        non_neutral, 
                        explicit_hydrogen_count, 
-                       non_organic_count, 
+                       inorganic_count, 
                        duplicate_frag_count]
 
 name_with_property_list = ['Inconsistently Reported SMILES', 
@@ -213,7 +214,7 @@ name_with_property_list = ['Inconsistently Reported SMILES',
                            'SMILES with salts/solvents', 
                            'Non-Neutral SMILES', 
                            'SMILES with explicit Hs', 
-                           'Non-Organic SMILES', 
+                           'Inorganic SMILES', 
                            'SMILES with duplicate frags']
 
 name_without_property_list = ['Consistently Reported SMILES', 
