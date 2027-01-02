@@ -1,7 +1,7 @@
 import pandas as pd, argparse
 from rdkit import Chem
 from rdkit.Chem import PandasTools
-from src.utils import plot_confusion_matrix, raise_err
+from src.utils import plot_confusion_matrix, raise_err, count_classes
 from sklearn.metrics import (
     accuracy_score, 
     precision_score, 
@@ -31,7 +31,7 @@ args = parser.parse_args()
 
 
 # Define DrugBank testing dataframe 
-external_test_dataframe = pd.read_csv('data/processed/smiles_external_test_dataframe.csv')
+external_val_dataframe = pd.read_csv('data/processed/smiles_external_val_dataframe.csv')
 
 # Obtain EnsembleBBB DrugBank testing results
 ensemble_bbb_results = pd.read_csv('data/benchmark/output/ensemblebbb_prediction_results_drugbank.csv')
@@ -57,12 +57,11 @@ if args.deepred_bbb:
     
     # Remove compounds that were unable to be predicted
     unpredictable_compounds = deepred_bbb_results.loc[deepred_bbb_results['Predicted_class'] == -2147483648]
-    
     deepred_bbb_results = deepred_bbb_results[~deepred_bbb_results['Name'].isin(unpredictable_compounds['Name'].values)].copy()
     
     # Merge DeePred-BBB and DrugBank testing dataframe
     deepred_bbb_merged_dataframe = pd.merge(
-        left=external_test_dataframe, 
+        left=external_val_dataframe, 
         right=deepred_bbb_results, 
         how='right', 
         left_on='SMILES', 
@@ -80,7 +79,10 @@ if args.deepred_bbb:
     print('DeePred-BBB Metrics:')
     print(f'{overlapping_smiles_count} compounds from the DrugBank Database were removed due to overlap with training dataset')
     print(f'{len(unpredictable_compounds)} compounds from the DrugBank Database were unable to be predicted by the model')
-    print(f'{len(external_test_dataframe['SMILES'])-len(deepred_bbb_results)} compounds were filtered from the DrugBank database in total')
+    print(f'{len(external_val_dataframe['SMILES'])-len(deepred_bbb_results)} compounds were filtered from the DrugBank database in total')
+    count_classes(deepred_bbb_results, 
+                  external_val_dataframe, 
+                  'Name')
     print('')
     print(f'MCC Score: {matthews_corrcoef(test_labels, deepred_predicted_labels):.3f}')
     print(f'Accuracy: {accuracy_score(test_labels, deepred_predicted_labels):.3f}')
@@ -117,11 +119,9 @@ if args.ensemble_bbb:
     ensemble_bbb_train_dataset = ensemble_bbb_train_dataset[~ensemble_bbb_train_dataset['SMILES'].isin(invalid_smiles_list)].copy()
 
     # Remove redundant compounds in EnsembleBBB training dataset
-    duplicate_dataframe = ensemble_bbb_train_dataset['SMILES'].value_counts()
-    duplicate_dataframe = duplicate_dataframe[duplicate_dataframe>1]
-    duplicate_SMILES_list = list(duplicate_dataframe.index)
-    duplicate_smiles_count = len(duplicate_SMILES_list)
-    ensemble_bbb_train_dataset = ensemble_bbb_train_dataset[~ensemble_bbb_train_dataset['SMILES'].isin(duplicate_SMILES_list)].copy()
+    original_count = len(ensemble_bbb_train_dataset)
+    ensemble_bbb_train_dataset = ensemble_bbb_train_dataset.drop_duplicates(subset=['SMILES'], keep='first').copy()
+    duplicate_smiles_count = original_count - len(ensemble_bbb_train_dataset)
 
     # Filter DeePred-BBB testing results to exclude training data
     overlapping_smiles_count = len(ensemble_bbb_results[ensemble_bbb_results['Smiles'].isin(ensemble_bbb_train_dataset['SMILES'])])
@@ -130,7 +130,7 @@ if args.ensemble_bbb:
     # Merge EnsembleBBB and DrugBank testing dataframes 
     ensemble_bbb_merged_dataframe = pd.merge(
         left=ensemble_bbb_results, 
-        right=external_test_dataframe, 
+        right=external_val_dataframe, 
         left_on='Smiles', 
         right_on='SMILES', 
         how='left'
@@ -150,7 +150,10 @@ if args.ensemble_bbb:
     print(f'{invalid_smiles_count} compounds were removed from the EnsembleBBB training dataset due to invalid structures/charges')
     print(f'{duplicate_smiles_count} compounds were removed from the EnsembleBBB training dataset due to redundancy')
     print(f'{overlapping_smiles_count} compounds were removed from the DrugBank Database due to overlaps with the training dataset')
-    print(f'{len(external_test_dataframe['labels'])-len(ensemble_predicted_results)} compounds were filtered from the DrugBank Database in total')
+    print(f'{len(external_val_dataframe['labels'])-len(ensemble_predicted_results)} compounds were filtered from the DrugBank Database in total')
+    count_classes(ensemble_bbb_results, 
+                  external_val_dataframe, 
+                  'Smiles')
     print('')
     print(f'MCC Score: {matthews_corrcoef(test_labels, ensemble_predicted_results):.3f}')
     print(f'Accuracy: {accuracy_score(test_labels, ensemble_predicted_results):.3f}')
@@ -194,7 +197,7 @@ if args.b3clf:
     # Merge B3clf prediction data and testing dataframe 
     b3clf_merged_dataframe = pd.merge(
         left=b3clf_results, 
-        right=external_test_dataframe, 
+        right=external_val_dataframe, 
         left_on='index', 
         right_on='SMILES', 
         how='left'
@@ -213,7 +216,10 @@ if args.b3clf:
     print(f'{invalid_3d_rep_count} compounds were removed from the B3clf training dataset due to invalid 3D representations')
     print(f'{charged_smiles_count} compounds were removed from the B3clf training dataset due to non-zero charges')
     print(f'{overlapping_smiles_count} compounds were removed from the DrugBank Database due to overlaps with the training dataset')
-    print(f'{len(external_test_dataframe['SMILES'])-len(b3clf_results)} compounds were filtered from the DrugBank Database in total')
+    print(f'{len(external_val_dataframe['SMILES'])-len(b3clf_results)} compounds were filtered from the DrugBank Database in total')
+    count_classes(b3clf_results, 
+                  external_val_dataframe, 
+                  'index')
     print('')
     print(f'MCC Score: {matthews_corrcoef(test_labels, b3clf_pred_labels):.3f}')
     print(f'Accuracy: {accuracy_score(test_labels, b3clf_pred_labels):.3f}')
@@ -239,7 +245,7 @@ if args.deep_b3:
     
     # Merge Deep-B3 and DrugBank testing dataframe
     deep_b3_merged_dataframe = pd.merge(
-        left=external_test_dataframe, 
+        left=external_val_dataframe, 
         right=deep_b3_results, 
         how='right', 
         left_on='SMILES', 
@@ -258,7 +264,10 @@ if args.deep_b3:
     print('Deep-B3 Metrics:')
     print('')
     print(f'{overlapping_smiles_count} compounds were removed from the DrugBank Database due to overlap with the training dataset')
-    print(f'{len(external_test_dataframe['SMILES'])-len(deep_b3_results)} compounds were filtered from the DrugBank Database in total')
+    print(f'{len(external_val_dataframe['SMILES'])-len(deep_b3_results)} compounds were filtered from the DrugBank Database in total')
+    count_classes(deep_b3_results, 
+                  external_val_dataframe, 
+                  'SMILES')
     print('')
     print(f'MCC Score: {matthews_corrcoef(test_labels, deep_b3_predicted_labels):.3f}')
     print(f'Accuracy: {accuracy_score(test_labels, deep_b3_predicted_labels):.3f}')
